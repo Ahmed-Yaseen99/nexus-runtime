@@ -603,7 +603,7 @@ test('a selected manifest can be validated alone against a partial input tree',a
 test('assembly verifies notices before it creates the output and packaging re-checks the archive',()=>{
   const assembly=fs.readFileSync(path.join(project,'assemble-runtime.mjs'),'utf8');
   assert.ok(assembly.includes('verifySourceNotices({project,sourceRoot:source'));
-  assert.ok(assembly.includes('stageSourceNotices(notices,sourceNotices.notices)'));
+  assert.ok(assembly.includes('stageSourceNotices(notices,[...sourceNotices.notices,...espeakNotices])'));
   assert.ok(assembly.indexOf('await verifySourceNotices(')<assembly.indexOf('await fs.mkdir(output'));
   assert.ok(assembly.indexOf('await verifySourceNotices(')<assembly.indexOf("fs.copyFile(path.join(source,'FEX/LICENSE')"));
   assert.ok(assembly.includes('inventory:noticeModuleInventory(graph)'));
