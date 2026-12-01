@@ -138,7 +138,7 @@ test('the committed base manifest pins match the recorded top-level gitlinks',()
   assert.equal(validated.family,'nexus');
   assert.equal(validated.status,'ready');
   assert.deepEqual(validated.blockers,[]);
-  assert.deepEqual(validated.coverage,['dxvk','dxvk-igdext','vkd3d','vkd3d-proton','dxvk-nvapi']);
+  assert.deepEqual(validated.coverage,['dxvk','dxvk-igdext','vkd3d','vkd3d-proton','dxvk-nvapi','piper-phonemize']);
   const links=gitlinks();
   let topLevel=0;
   for(const module of validated.modules){
@@ -147,7 +147,7 @@ test('the committed base manifest pins match the recorded top-level gitlinks',()
     topLevel+=1;
     assert.equal(links.get(module.path),module.commit,module.path);
   }
-  assert.equal(topLevel,5);
+  assert.equal(topLevel,6);
   // The shared module set stays family neutral: no CachyOS-only namespace.
   for(const module of validated.modules)assert.ok(!['extras','nvidia-libs','vklayers'].includes(module.path.split('/')[0]),module.path);
   const paths=validated.modules.map(module=>module.path);
@@ -163,6 +163,8 @@ test('the committed base manifest pins match the recorded top-level gitlinks',()
   assert.deepEqual(noticesOf('dxvk-igdext'),['LICENSE.md','dxvk-igdext_third-party-programs.md','d3dext-sdk/include/public/igdext.h']);
   assert.ok(noticesOf('dxvk-nvapi').includes('LICENSE'));
   assert.ok(noticesOf('dxvk-nvapi/external/vkroots').includes('LICENSES/LGPL-2.1-or-later.txt'));
+  assert.deepEqual(noticesOf('piper-phonemize'),['LICENSE.md','licenses/uni-algo/LICENSE.md']);
+  assert.deepEqual(validated.modules.find(module=>module.path==='piper-phonemize').contextFiles.map(file=>file.path),['src/uni_algo.h','src/json.hpp']);
   assert.deepEqual(validated.excluded.map(entry=>entry.decision),['not-built','not-built']);
 });
 
@@ -201,7 +203,7 @@ test('the DXVK nested build and link inputs are all covered by the shared manife
   if(fs.existsSync(dxvkMesonFile)){
     const dxvkMeson=fs.readFileSync(dxvkMesonFile,'utf8');
     assert.ok(dxvkMeson.includes("subproject('dxbc-spirv')"));
-    assert.ok(dxvkMeson.includes("fallback: ['libdisplay-info', 'di_dep']"));
+    assert.match(dxvkMeson,/fallback:\s*\[\s*'libdisplay-info'\s*,\s*'di_dep'\s*\]/);
     assert.ok(dxvkMeson.includes("'./include/native/directx'"));
     assert.ok(dxvkMeson.includes("'./include/vulkan/include'"));
     assert.ok(dxvkMeson.includes("'./include/spirv/include'"));
