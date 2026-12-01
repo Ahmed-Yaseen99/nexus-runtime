@@ -18,7 +18,7 @@ const media=await readJson(path.join(aux,'media/media-manifest.json'));
 const noticeSources=[['runtime-compat-LICENSE',path.join(project,'LICENSE')],['NOTICE',path.join(project,'NOTICE')],['nghttp2-LICENSE',path.join(aux,'components/nghttp2-LICENSE')],['Wine-LICENSE',path.join(wine,'COPYING.LIB')],['TomCrypt-LICENSE',path.join(wine,'libs/tomcrypt/LICENSE')],['xgameruntime-LICENSE',path.join(wine,'dlls/xgameruntime/LICENSE')],['FFmpeg-COPYING.LGPLv2.1',path.join(aux,'media/ffmpeg-'+media.version+'/COPYING.LGPLv2.1')]];
 // The phonemize submodule vendors nlohmann/json 3.11.2 as one header;
 // carry the matching license text from its upstream v3.11.2 tag.
- noticeSources.push(['piper-nlohmann-json-LICENSE.MIT',path.join(project,'licenses/piper-nlohmann-json-LICENSE.MIT')]);
+ for(const file of ['piper-nlohmann-json-LICENSE.MIT','xalia-0.5.1-LICENSE','sdl-3.4.20-LICENSE.txt'])noticeSources.push([file,path.join(project,'licenses',file)]);
 // Verify every source notice input before the output directory exists, then
 // stage only the bytes that were already read and hashed here.
 const sourceNotices=await verifySourceNotices({project,sourceRoot:source,family:'nexus',inventory:noticeModuleInventory(graph),reservedNames:['FEX-LICENSE',...noticeSources.map(([noticeName])=>noticeName),...espeakNotices.map(({name})=>name),...sdkNoticeNames]});

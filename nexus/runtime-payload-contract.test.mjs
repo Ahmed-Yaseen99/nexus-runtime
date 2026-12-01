@@ -34,6 +34,14 @@ const layerLibraries = {
   'files/share/dxvk-nvapi-vkreflex-layer/implicit_layer.d/VkLayer_DXVK_NVAPI_reflex.json': 'libdxvk_nvapi_vkreflex_layer.so',
 };
 const referencesOf = item => item.scriptReference === undefined ? [] : Array.isArray(item.scriptReference) ? item.scriptReference : [item.scriptReference];
+function fixturePe(machine) {
+  const image = Buffer.alloc(128);
+  image.writeUInt16LE(0x5a4d, 0);
+  image.writeUInt32LE(64, 60);
+  image.writeUInt32LE(0x4550, 64);
+  image.writeUInt16LE({x86_64: 0x8664, aarch64: 0xaa64}[machine], 68);
+  return image;
+}
 
 async function buildFixture(root, {family = 'nexus-cachyos', arch = 'x86_64', omitSelector, omitReference} = {}) {
   const contract = payloadContract(family, {arch});
@@ -63,7 +71,7 @@ async function buildFixture(root, {family = 'nexus-cachyos', arch = 'x86_64', om
       await fs.writeFile(file, JSON.stringify({file_format_version: '1.1.2', layer: {name: 'VK_LAYER_FIXTURE', type: 'GLOBAL', library_path: library}}, null, 2) + '\n');
       continue;
     }
-    await fs.writeFile(file, `fixture:${item.path}\n`);
+    await fs.writeFile(file, item.peArchitecture ? fixturePe(item.peArchitecture) : `fixture:${item.path}\n`);
   }
   const mono = path.join(root, 'files/share/wine/mono/wine-mono-11.3.0/lib/x86_64');
   await fs.mkdir(mono, {recursive: true});
@@ -278,6 +286,18 @@ test('every required feature is mapped to a checked-in producer, not a guessed f
     }
     const text = await read(producer.producer);
     for (const evidence of producer.evidence) assert.ok(text.includes(evidence), `${producer.feature}: ${evidence}`);
+  }
+});
+
+test('Standard Xalia requires a native SDL3 image for each build architecture', async () => {
+  for (const [arch, native, other] of [['x86_64', 'x86_64', 'aarch64'], ['arm64', 'aarch64', 'x86_64']]) {
+    await withFixture('xalia-' + arch, {family: 'nexus', arch}, async runtime => {
+      const file = path.join(runtime, 'files/share/xalia/SDL3.dll');
+      assert.deepEqual(await fs.readFile(file), fixturePe(native));
+      assert.ok((await verifyRuntimePayload(runtime, {family: 'nexus', arch})).features.includes('controller-sdl'));
+      await fs.writeFile(file, fixturePe(other));
+      await assert.rejects(verifyRuntimePayload(runtime, {family: 'nexus', arch}), /Wrong native PE architecture: controller-sdl/);
+    });
   }
 });
 

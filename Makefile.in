@@ -1482,8 +1482,10 @@ all-dist: $(DIST_WINEMONO)
 XALIA_VER := 0.5.1
 ifeq ($(TARGET_ARCH),arm64)
 XALIA_ZIP := xalia-$(XALIA_VER)-net48-arm64-mono.zip
+XALIA_ZIP_SHA256 := 5032cd5bd0170d04eec5e3a856d4e7c665debf8078de3935c0543b5c7e9ca30b
 else
 XALIA_ZIP := xalia-$(XALIA_VER)-net48-mono.zip
+XALIA_ZIP_SHA256 := 2d682be3cf976a137a674b437a2e6cacf233d6514ec9707a8a54af71ea8b5f6a
 endif
 DIST_XALIA_DIR := $(DST_DIR)/share/xalia
 DIST_XALIA := $(OBJ)/.xalia-dist
@@ -1494,6 +1496,7 @@ $(SRC)/contrib/$(XALIA_ZIP):
 	wget --no-use-server-timestamps -O $@ $(XALIA_ZIP_URL) || (rm $@; false)
 
 $(DIST_XALIA): $(SRC)/contrib/$(XALIA_ZIP) $(SRC)/xalia-fixups.gudl
+	printf '%s  %s\n' '$(XALIA_ZIP_SHA256)' '$<' | sha256sum --check -
 	rm -rf $(DIST_XALIA_DIR)
 	mkdir -p $(DIST_XALIA_DIR)
 	unzip $< -d $(DIST_XALIA_DIR)
