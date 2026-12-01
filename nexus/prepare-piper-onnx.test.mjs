@@ -22,6 +22,14 @@ async function fixture(run){
   try{await run(root);}finally{await fs.rm(root,{recursive:true,force:true});}
 }
 
+function dryRun(root,args,{target='x86_64',old=[]}={}){
+  return spawnSync('make',['-f',path.join(repo,'Makefile.in'),'-n',...old.flatMap(file=>['-o',file]),...args,`SRCDIR=${repo}`],{
+    cwd:root,encoding:'utf8',env:{...process.env,CONTAINER:'1',TARGET_ARCH:target,SOURCE_DATE_EPOCH:'0'},
+  });
+}
+
+const layouts=[['x86_64','x86_64','x86_64-linux-gnu'],['arm64','aarch64','aarch64-linux-gnu']];
+
 test('lock pins the official NuGet package, catalog, Piper CMake and both architectures',async()=>{
   const lock=JSON.parse(await fs.readFile(lockPath,'utf8'));
   assert.equal(lock.schema,1);
@@ -45,21 +53,66 @@ test('lock pins the official NuGet package, catalog, Piper CMake and both archit
   assert.deepEqual(lock.notices,['LICENSE.txt','ThirdPartyNotices.txt']);
 });
 
-test('make runs the ONNX prefetch before piper configure and passes it one direct argument',async()=>fixture(async root=>{
-  const result=spawnSync('make',['-f',path.join(repo,'Makefile.in'),'-n',path.join(root,'.piper-x86_64-configure'),`SRCDIR=${repo}`],{
-    cwd:root,encoding:'utf8',env:{...process.env,CONTAINER:'1',TARGET_ARCH:'x86_64',SOURCE_DATE_EPOCH:'0'},
-  });
-  assert.equal(result.status,0,result.stderr);
-  const prefetch=result.stdout.indexOf('prepare-piper-onnx.py');
-  const configure=result.stdout.indexOf(':: configuring piper-x86_64');
-  assert.ok(prefetch>=0,result.stdout);
-  assert.ok(configure>prefetch,'prefetch must run before nested piper CMake configure');
-  assert.ok(result.stdout.includes(`--source "${root}/src-piper"`),result.stdout);
-  assert.ok(result.stdout.includes(`--output "${root}/nexus-onnxruntime"`),result.stdout);
-  assert.ok(result.stdout.includes('--arch "x86_64"'),result.stdout);
-  assert.ok(result.stdout.includes('touch '+path.join(root,'.piper-post-source')),result.stdout);
-  assert.ok(result.stdout.includes(`-DONNXRUNTIME_DIR:PATH=${root}/nexus-onnxruntime`),result.stdout);
-}));
+for(const [target,arch,triplet]of layouts){
+  test(`make runs the pinned ONNX prefetch before the separate ${arch} piper-phonemize configure`,async()=>fixture(async root=>{
+    const result=dryRun(root,[path.join(root,`.piper-phonemize-${arch}-configure`)],{target});
+    assert.equal(result.status,0,result.stderr);
+    const prefetch=result.stdout.indexOf('prepare-piper-onnx.py');
+    const configure=result.stdout.indexOf(`:: configuring piper-phonemize-${arch}`);
+    assert.ok(prefetch>=0,result.stdout);
+    assert.ok(configure>prefetch,'prefetch must run before piper-phonemize CMake configure');
+    assert.ok(result.stdout.includes(`--source "${root}/src-piper"`),result.stdout);
+    assert.ok(result.stdout.includes(`--output "${root}/nexus-onnxruntime"`),result.stdout);
+    assert.ok(result.stdout.includes(`--arch "${arch}"`),result.stdout);
+    assert.ok(result.stdout.includes('touch '+path.join(root,'.piper-post-source')),result.stdout);
+    const line=result.stdout.split('\n').find(value=>value.includes(`cmake "${root}/src-piper-phonemize"`));
+    assert.ok(line,result.stdout);
+    assert.ok(line.includes(`-DCMAKE_INSTALL_LIBDIR="lib/${triplet}"`),line);
+    assert.ok(line.includes(`-DONNXRUNTIME_DIR:PATH=${root}/nexus-onnxruntime`),line);
+    assert.ok(!line.includes('ONNXRUNTIME_URL'),line);
+  }));
+
+  test(`piper ${arch} configure consumes the separate pinned piper-phonemize tree`,async()=>fixture(async root=>{
+    const result=dryRun(root,[path.join(root,`.piper-${arch}-configure`)],{target,old:[path.join(root,`.piper-phonemize-${arch}-build`)]});
+    assert.equal(result.status,0,result.stderr);
+    const prefetch=result.stdout.indexOf('prepare-piper-onnx.py');
+    const configure=result.stdout.indexOf(`:: configuring piper-${arch}`);
+    assert.ok(prefetch>=0,result.stdout);
+    assert.ok(configure>prefetch,'prefetch must run before piper CMake configure');
+    const line=result.stdout.split('\n').find(value=>value.includes(`cmake "${root}/src-piper"`));
+    assert.ok(line,result.stdout);
+    assert.ok(line.includes(`-DPIPER_PHONEMIZE_DIR=${root}/dst-piper-phonemize-${arch}`),line);
+    assert.ok(line.includes(`-DONNXRUNTIME_DIR:PATH=${root}/nexus-onnxruntime`),line);
+    assert.ok(line.includes(`-DCMAKE_INSTALL_LIBDIR="lib/${triplet}"`),line);
+    assert.ok(line.includes(`-L${root}/dst-piper-phonemize-${arch}/lib/${triplet}`),line);
+    assert.ok(!line.includes('ONNXRUNTIME_URL'),line);
+  }));
+
+  test(`${arch} post-build stages espeak and piper libraries under lib/${triplet}`,async()=>fixture(async root=>{
+    const phonemize=dryRun(root,[path.join(root,`.piper-phonemize-${arch}-post-build`)],{target,old:[path.join(root,`.piper-phonemize-${arch}-build`)]});
+    assert.equal(phonemize.status,0,phonemize.stderr);
+    assert.ok(phonemize.stdout.includes(`mv ${root}/dst-piper-phonemize-${arch}/lib/*.so* ${root}/dst-piper-phonemize-${arch}/lib/${triplet}`),phonemize.stdout);
+    const piper=dryRun(root,[path.join(root,`.piper-${arch}-post-build`)],{target,old:[path.join(root,`.piper-${arch}-build`),path.join(root,'.piper-onnxruntime-docs')]});
+    assert.equal(piper.status,0,piper.stderr);
+    for(const line of [
+      `mkdir -p ${root}/dst-piper-${arch}/lib/${triplet}`,
+      `mv ${root}/dst-piper-${arch}/${triplet}/* ${root}/dst-piper-${arch}/lib/${triplet}`,
+      `mv ${root}/dst-piper-${arch}/*.so* ${root}/dst-piper-${arch}/lib/${triplet}`,
+      `rmdir ${root}/dst-piper-${arch}/${triplet}`,
+      `cp -a ${root}/dst-piper-${arch}/{espeak-ng-data,libtashkeel_model.ort} ${root}/dist/files/share/`,
+    ])assert.ok(piper.stdout.includes(line),line+'\n'+piper.stdout);
+  }));
+}
+
+test('Makefile has no fallback ONNX download and orders both piper configures after the pin',async()=>{
+  const makefile=await fs.readFile(path.join(repo,'Makefile.in'),'utf8');
+  assert.ok(!makefile.includes('ONNXRUNTIME_URL'));
+  assert.ok(!makefile.includes('proton-archive.steamos.cloud'));
+  for(const [,arch]of layouts){
+    assert.match(makefile,new RegExp(`PIPER_PHONEMIZE_${arch}_CMAKE_ARGS = -DONNXRUNTIME_DIR:PATH=\\$\\(PIPER_ONNX_DIR\\)`));
+    assert.match(makefile,new RegExp(`\\$\\(OBJ\\)/\\.piper-phonemize-${arch}-configure: \\$\\(OBJ\\)/\\.piper-post-source`));
+  }
+});
 
 test('Makefile ships the ONNX notices from the same prefetch hook',async()=>{
   const makefile=await fs.readFile(path.join(repo,'Makefile.in'),'utf8');

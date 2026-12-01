@@ -61,5 +61,5 @@ test('FEX correction remains pinned and validated on fresh and resumed SDK build
   const source=await fs.readFile(new URL('./build-runtime.mjs',import.meta.url),'utf8');
   assert.match(source,/await prepareFexSource\(fex,inputs.fex\)/);
   assert.match(source,/await verifyPreparedFex\(fex,inputs.fex\)/);
-  assert.equal(inputs.fex.commit,'5285020de0b30dbdae7b44d0d83541af2d13d002');
+  assert.equal(inputs.fex.commit,'727948a503f1d90fcfb08c4194a18fdeb3f6a6d0');
 });
