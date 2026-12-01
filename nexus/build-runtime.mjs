@@ -10,6 +10,7 @@ import {targetArgument} from './target.mjs';
 import {llvmMingwPin} from './llvm-mingw.mjs';
 import {prepareFexSource,verifyPreparedFex} from './fex-source.mjs';
 import {collectRuntimeDependencySources} from './runtime-dependency-sources.mjs';
+import {collectPiperEspeakSource} from './piper-espeak-source.mjs';
 const localBuild=process.argv.includes('--local');
 if(localBuild&&Object.keys(process.env).some(key=>key.startsWith('GITHUB_')))throw Error('Local builds cannot run in GitHub workflows');
 if(!localBuild&&process.env.GITHUB_REF&&process.env.GITHUB_REF!=='refs/heads/main')throw Error('Distribution builds are main-only');
@@ -69,7 +70,8 @@ try{await fs.lstat(output);throw Error('Output already exists');}catch(error){if
 const redist=path.join(build,'redist-'+graph.proton.slice(0,8));
 for(const stage of sdkBuildPlan(build,epoch,jobs,redist,target.hostTools)){console.log(stage.name);run('make',stage.args,build,{timeout:stage.timeout});}
 await collectRuntimeDependencySources(path.join(redist,'files'),work);
+const espeakNotices=await collectPiperEspeakSource(build,work,target.machine);
 await verifyAuxiliary(aux,inputs,target);
-await assembleRuntime({work,build,redist,source,wine,aux,output,name,inputs,graph,auxiliary,lockHash,target,localBuild});
+await assembleRuntime({work,build,redist,source,wine,aux,output,name,inputs,graph,auxiliary,lockHash,target,localBuild,espeakNotices});
 
 if(localBuild)await fs.writeFile(path.join(output,'LOCAL_ONLY.json'),JSON.stringify({schema:1,localBuild:true,publishable:false,sourceGraph:graph},null,2)+'\n',{flag:'wx'});

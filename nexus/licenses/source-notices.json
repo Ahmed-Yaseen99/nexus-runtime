@@ -8,12 +8,13 @@
     "dxvk-igdext",
     "vkd3d",
     "vkd3d-proton",
-    "dxvk-nvapi"
+    "dxvk-nvapi",
+    "piper-phonemize"
   ],
   "modules": [
     {
       "path": "dxvk",
-      "commit": "a78a467cadb22bee928904290cf8e7921b121851",
+      "commit": "9e57fa0b2c5b495ba1c890017d659935e5f1df65",
       "distribution": "linked",
       "status": "ready",
       "notices": [
@@ -85,7 +86,7 @@
     },
     {
       "path": "dxvk/subprojects/dxbc-spirv",
-      "commit": "ecb8308fe03fcad695a6ebdacbef6e7f61e77484",
+      "commit": "6196cc6c62b7b04acb4f3e713ff3bb1a7e7950fd",
       "distribution": "linked",
       "status": "ready",
       "notices": [
@@ -119,7 +120,7 @@
     },
     {
       "path": "dxvk/subprojects/libdisplay-info",
-      "commit": "275e6459c7ab1ddd4b125f28d0440716e4888078",
+      "commit": "e31831929007a7b46c4150a43597a2ba73d0db76",
       "distribution": "linked",
       "status": "ready",
       "notices": [
@@ -157,7 +158,7 @@
     },
     {
       "path": "vkd3d",
-      "commit": "fed0c3418f815b0bc07533f6fc6f4aa06e8712c3",
+      "commit": "ba11b4a87a784f1f7fc0f1ec24e7cd2f9152582e",
       "distribution": "linked",
       "status": "ready",
       "notices": [
@@ -171,7 +172,7 @@
         },
         {
           "path": "AUTHORS",
-          "sha256": "0ce4d5c704e7c3261735a39e6ce8879cc4806c97953e5de61d99b48180b29243"
+          "sha256": "195bc0e4b7e878115a487aecf262f714afda6f54d3d4b78d137811acfd206134"
         },
         {
           "path": "libs/vkd3d-shader/checksum.c",
@@ -181,7 +182,7 @@
     },
     {
       "path": "vkd3d-proton",
-      "commit": "0bb64c56c8f0dcc11ecc0f6c56e00e4f7bd8d506",
+      "commit": "30b0eb9bc12dc9f40e1a33a2be8c87cf0846447b",
       "distribution": "linked",
       "status": "ready",
       "notices": [
@@ -245,7 +246,7 @@
     },
     {
       "path": "vkd3d-proton/subprojects/dxil-spirv",
-      "commit": "8434b0639fb2a48ce13aac08a420ecce5d23df0e",
+      "commit": "34f0ff845eb7f1ca76ca8df5d1593d6913f19e9c",
       "distribution": "linked",
       "status": "ready",
       "notices": [
@@ -257,7 +258,7 @@
     },
     {
       "path": "vkd3d-proton/subprojects/dxil-spirv/subprojects/dxbc-spirv",
-      "commit": "8dae2d8573af08378c6059aca3d5987da99d20b5",
+      "commit": "d82d9eaa6cab5c7277a6839f328e1b4d2f146894",
       "distribution": "linked",
       "status": "ready",
       "notices": [
@@ -293,7 +294,7 @@
     },
     {
       "path": "dxvk-nvapi",
-      "commit": "0f26995d8126617d4d99f62c9571715fc7765da1",
+      "commit": "e6642d051706479ef82e19f91f3bf7c741dd3447",
       "distribution": "linked",
       "status": "ready",
       "notices": [
@@ -337,19 +338,19 @@
     },
     {
       "path": "dxvk-nvapi/external/nvapi",
-      "commit": "87dca625e83fd89a983e19b904e5f3a580da90d2",
+      "commit": "51e5aae4bc40c3ccd3fb7d4dfd94256e7bfc496e",
       "distribution": "linked",
       "status": "ready",
       "notices": [
         {
           "path": "License.txt",
-          "sha256": "bab44777f0f4d0333479ea0be6e24c084464a8cb64b98f1253fcc3df70f6eccf"
+          "sha256": "84726b60c17fe0f71f92a6c074c3d4087370886eba5d21ccc4ec55db37d6c8ba"
         }
       ]
     },
     {
       "path": "dxvk-nvapi/external/vkroots",
-      "commit": "ee76e620798612c52fb8dcc32a1058a0a3538930",
+      "commit": "20733b938267dcac60f6ac105dbb757f9cc8df9c",
       "distribution": "linked",
       "status": "ready",
       "notices": [
@@ -368,6 +369,32 @@
         {
           "path": "LICENSES/LGPL-2.1-or-later.txt",
           "sha256": "211f1b738d1b864bab2648bee9b55becd39fd2d6aa49c1196e7d87b41db4bc07"
+        }
+      ]
+    },
+    {
+      "path": "piper-phonemize",
+      "commit": "5ecbb9b59abcffe03a9775ae82491c9ac5037f4d",
+      "distribution": "linked",
+      "status": "ready",
+      "notices": [
+        {
+          "path": "LICENSE.md",
+          "sha256": "13746d509d74e55ea2265fbef204bb7cdbf84a8315b0207e988326cb54387028"
+        },
+        {
+          "path": "licenses/uni-algo/LICENSE.md",
+          "sha256": "c55648b02873556d6ab2de14938998101fda3a0f293337542af9196435def318"
+        }
+      ],
+      "contextFiles": [
+        {
+          "path": "src/uni_algo.h",
+          "sha256": "f488f6419414f05249003a3a1e9fdaf2d06123b41cf5ab82907ef7659b975feb"
+        },
+        {
+          "path": "src/json.hpp",
+          "sha256": "665fa14b8af3837966949e8eb0052d583e2ac105d3438baba9951785512cf921"
         }
       ]
     }

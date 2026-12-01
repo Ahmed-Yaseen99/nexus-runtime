@@ -1,2 +1,4 @@
 *.sc linguist-detectable=false
 *.SC linguist-detectable=false
+# Preserve the upstream SDL notice, including its whitespace.
+nexus/licenses/sdl-3.4.20-LICENSE.txt whitespace=-blank-at-eol,-blank-at-eof

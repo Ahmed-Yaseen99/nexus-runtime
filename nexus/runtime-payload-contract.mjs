@@ -8,7 +8,10 @@
 // selector behaves at launch.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {peMachine} from './pe.mjs';
 
+const xaliaSdlPath = 'files/share/xalia/SDL3.dll';
+const xaliaSdlEvidence = Object.freeze(['XALIA_VER := 0.5.1', 'XALIA_ZIP_SHA256', 'unzip $< -d $(DIST_XALIA_DIR)']);
 const families = Object.freeze(['nexus', 'nexus-cachyos']);
 const inside = (root, file) => file === root || file.startsWith(root + path.sep);
 const entry = value => Object.freeze(value);
@@ -17,7 +20,7 @@ const scriptReferences = item => item.scriptReference === undefined ? [] : Array
 // Shared payload. The selectors and path fragments are checked against the
 // assembled `proton` script, so a fork that removes an official capability
 // fails closed instead of silently falling back to a reduced feature set.
-function commonEntries() {
+function commonEntries(family) {
   const list = [
     entry({arch: 'any', path: 'proton', kind: 'file', feature: 'upstream-entry', executable: true}),
     entry({arch: 'any', path: 'version', kind: 'file', feature: 'upstream-entry'}),
@@ -27,7 +30,7 @@ function commonEntries() {
     entry({arch: 'x86_64', path: 'files/bin/wineserver', kind: 'file', feature: 'wine-engine', executable: true}),
     entry({arch: 'x86_64', path: 'files/share/default_pfx/drive_c/windows/system32', kind: 'directory', feature: 'default-prefix'}),
     entry({arch: 'x86_64', path: 'files/share/wine/mono/wine-mono', kind: 'symlink', feature: 'wine-mono'}),
-    entry({arch: 'x86_64', path: 'files/share/xalia/SDL3.dll', kind: 'symlink', feature: 'controller-sdl'}),
+    ...(family === 'nexus' ? [entry({arch: 'x86_64', path: xaliaSdlPath, kind: 'file', peArchitecture: 'x86_64', feature: 'controller-sdl'})] : []),
     entry({arch: 'x86_64', path: 'files/share/xodus-nexus/compat', kind: 'directory', feature: 'nexus-compat'}),
     entry({arch: 'x86_64', path: 'files/share/xodus-nexus/compat/PlayFabGameSave.dll', kind: 'file', feature: 'nexus-cloud-saves'}),
     entry({arch: 'x86_64', path: 'files/share/xodus-nexus/compat/gaming-services-version.exe', kind: 'file', feature: 'nexus-compat'}),
@@ -92,7 +95,7 @@ function arm64Entries() {
     entry({arch: 'arm64', path: 'files/share/openxr/wineopenxr64.json', kind: 'file', feature: 'openxr', producer: 'Makefile.in', evidence: Object.freeze(['WINEOPENXR64_JSON := $(DST_DIR)/share/openxr/wineopenxr64.json'])}),
     entry({arch: 'arm64', path: 'files/share/fex-emu/Config.json', kind: 'file', feature: 'fex', producer: 'Makefile.in', evidence: Object.freeze(['FEX_CONFIG_JSON := $(DST_DIR)/share/fex-emu/Config.json'])}),
     entry({arch: 'arm64', path: 'files/share/wine/mono/wine-mono', kind: 'symlink', feature: 'wine-mono', producer: 'Makefile.in', evidence: Object.freeze(['WINEMONO_aarch64_TARBALL := wine-mono-$(WINEMONO_VER)-arm64.tar.xz'])}),
-    entry({arch: 'arm64', path: 'files/share/xalia/SDL3.dll', kind: 'symlink', feature: 'controller-sdl', producer: 'Makefile.in', evidence: Object.freeze(['ln -s ../wine/mono/wine-mono/lib/arm64/SDL3.dll $(DIST_XALIA_DIR)/SDL3.dll'])}),
+    entry({arch: 'arm64', path: xaliaSdlPath, kind: 'file', peArchitecture: 'aarch64', feature: 'controller-sdl', producer: 'Makefile.in', evidence: xaliaSdlEvidence}),
     entry({arch: 'arm64', path: 'files/lib/wine/dxvk/version', kind: 'file', feature: 'dxvk', producer: 'Makefile.in'}),
     entry({arch: 'arm64', path: 'files/lib/wine/vkd3d-proton/version', kind: 'file', feature: 'vkd3d-proton', producer: 'Makefile.in'}),
   ];
@@ -129,7 +132,7 @@ function arm64Entries() {
 // evidence.
 const arm64NarrowerTargets = Object.freeze([
   Object.freeze({feature: 'wine-mono', reason: 'narrower-native-target', evidence: 'WINEMONO_aarch64_TARBALL := wine-mono-$(WINEMONO_VER)-arm64.tar.xz', detail: 'The ARM64 build ships the arm64 wine-mono archive, not the x86_64 one.'}),
-  Object.freeze({feature: 'controller-sdl', reason: 'narrower-native-target', evidence: 'ln -s ../wine/mono/wine-mono/lib/arm64/SDL3.dll $(DIST_XALIA_DIR)/SDL3.dll', detail: 'The SDL3 controller library comes from the arm64 wine-mono tree.'}),
+  Object.freeze({feature: 'controller-sdl', reason: 'narrower-native-target', evidence: 'XALIA_ZIP := xalia-$(XALIA_VER)-net48-arm64-mono.zip', detail: 'The SDL3 controller library comes from the pinned native ARM64 Xalia archive.'}),
 ]);
 
 // The CachyOS feature layer. The pinned upstream source enables these build
@@ -406,7 +409,7 @@ export const payloadProducers = Object.freeze([
   Object.freeze({feature: 'audio-pipewire', producer: 'wine-submodule'}),
   Object.freeze({feature: 'non-steam-umu', producer: 'Makefile.in', evidence: Object.freeze(['$(eval $(call rules-makedep,umuexe,x86_64))'])}),
   Object.freeze({feature: 'wine-mono', producer: 'Makefile.in', evidence: Object.freeze(['ln -s wine-mono-$(WINEMONO_VER) $(DIST_WINEMONO_DIR)/wine-mono'])}),
-  Object.freeze({feature: 'controller-sdl', producer: 'Makefile.in', evidence: Object.freeze(['ln -s ../wine/mono/wine-mono/lib/x86_64/SDL3.dll $(DIST_XALIA_DIR)/SDL3.dll'])}),
+  Object.freeze({feature: 'controller-sdl', producer: 'Makefile.in', evidence: xaliaSdlEvidence}),
   Object.freeze({feature: 'dxvk', producer: 'Makefile.in', evidence: Object.freeze(['DXVK_x86_64_MESON_ARGS = --bindir=$(DXVK_x86_64_DST)/lib/wine/dxvk/x86_64-windows'])}),
   Object.freeze({feature: 'dxvk-nvapi', producer: 'Makefile.in', evidence: Object.freeze(['DXVK_NVAPI_x86_64_MESON_ARGS = --bindir=$(DXVK_NVAPI_x86_64_DST)/lib/wine/nvapi/x86_64-windows'])}),
   Object.freeze({feature: 'vkd3d-proton', producer: 'Makefile.in', evidence: Object.freeze(['VKD3D_PROTON_x86_64_MESON_ARGS = --bindir=$(VKD3D_PROTON_x86_64_DST)/lib/wine/vkd3d-proton/x86_64-windows'])}),
@@ -429,7 +432,7 @@ export const payloadProducers = Object.freeze([
   // ARM64-specific producers. Each value must exist in the real Makefile.in.
   Object.freeze({feature: 'fex', producer: 'Makefile.in', evidence: Object.freeze(['rules-cmake,fex,arm64ec,windows', 'rules-cmake,fex_unixlib,aarch64,unix', 'FEX_CONFIG_JSON := $(DST_DIR)/share/fex-emu/Config.json'])}),
   Object.freeze({feature: 'wine-mono-arm64', producer: 'Makefile.in', evidence: Object.freeze(['WINEMONO_aarch64_TARBALL := wine-mono-$(WINEMONO_VER)-arm64.tar.xz'])}),
-  Object.freeze({feature: 'controller-sdl-arm64', producer: 'Makefile.in', evidence: Object.freeze(['ln -s ../wine/mono/wine-mono/lib/arm64/SDL3.dll $(DIST_XALIA_DIR)/SDL3.dll'])}),
+  Object.freeze({feature: 'controller-sdl-arm64', producer: 'Makefile.in', evidence: xaliaSdlEvidence}),
   Object.freeze({feature: 'nexus-cpp-runtime-arm64', producer: 'Makefile.in', evidence: Object.freeze(['rules-cmake,xgameruntime,arm64ec,windows', 'XGAMERUNTIME_arm64ec_CMAKE_ARGS', '-DCMAKE_INSTALL_LIBDIR=lib/wine/aarch64-windows'])}),
   Object.freeze({feature: 'dxvk-arm64', producer: 'Makefile.in', evidence: Object.freeze(['DXVK_arm64ec_MESON_ARGS = --bindir=$(DXVK_arm64ec_DST)/lib/wine/dxvk/aarch64-windows'])}),
   Object.freeze({feature: 'vkd3d-proton-arm64', producer: 'Makefile.in', evidence: Object.freeze(['VKD3D_PROTON_arm64ec_MESON_ARGS = --bindir=$(VKD3D_PROTON_arm64ec_DST)/lib/wine/vkd3d-proton/aarch64-windows'])}),
@@ -449,7 +452,7 @@ export function payloadContract(family = 'nexus', {arch = 'x86_64'} = {}) {
     // The shared x86_64-only entries are replaced by arm64Entries(), which
     // carries the equivalent real ARM64 paths; only arch-neutral entries keep
     // applying. Nothing is relabelled and no entry becomes silently optional.
-    const entries = [...commonEntries().filter(item => item.arch === 'any'), ...arm64Entries()].map(item => Object.freeze({...item}));
+    const entries = [...commonEntries(family).filter(item => item.arch === 'any'), ...arm64Entries()].map(item => Object.freeze({...item}));
     return Object.freeze({
       schema: 1,
       family,
@@ -465,7 +468,7 @@ export function payloadContract(family = 'nexus', {arch = 'x86_64'} = {}) {
       narrowerTargets: arm64NarrowerTargets,
     });
   }
-  const all = family === 'nexus-cachyos' ? [...commonEntries(), ...cachyosEntries()] : commonEntries();
+  const all = family === 'nexus-cachyos' ? [...commonEntries(family), ...cachyosEntries()] : commonEntries(family);
   const entries = all.map(item => Object.freeze({...item}));
   const facts = family === 'nexus-cachyos' ? cachyosFacts : standardFacts;
   return Object.freeze({
@@ -581,6 +584,7 @@ export async function verifyRuntimePayload(runtime, {family = 'nexus', arch = 'x
       const stat = await fs.lstat(file);
       if (!stat.isSymbolicLink()) throw Error('Runtime payload is not a symlink: ' + label);
     }
+    if (item.peArchitecture && (!(await fs.lstat(file)).isFile() || peMachine(await fs.readFile(real)) !== item.peArchitecture)) throw Error('Wrong native PE architecture: ' + label);
     if (item.kind === 'layer-manifest') await verifyLayerManifest(root, real, item.path);
     if (item.executable) await fs.access(real, fs.constants.X_OK);
     if (item.selector && !proton.includes('"' + item.selector + '"')) throw Error(`Upstream entry script no longer selects ${item.selector} (${item.feature})`);
