@@ -303,6 +303,21 @@ test('the workflow defaults to noncompiling source-only checks and keeps the ful
     assert.ok(!sourceOnly.includes(name),'source-only install must not install '+name);
 });
 
+test('the x86_64 auxiliary job can compile compatibility fixtures on a cache hit',async()=>{
+  const text=await fs.readFile(path.join(repository,'.github/workflows/nexus-runtime.yml'),'utf8');
+  const auxiliary=/^  auxiliary:\n([\s\S]*?)(?=^  runtime:)/m.exec(text);
+  assert.ok(auxiliary,'missing auxiliary job');
+  const steps=auxiliary[1].split(/^      - /m).slice(1);
+  const tests=steps.findIndex(step=>step.startsWith('run: node --test nexus/runtime-compat/*.test.mjs'));
+  assert.ok(tests>0,'missing compatibility test step');
+  const nativeInstall=steps.slice(0,tests).find(step=>/apt-get [^\n]*install [^\n]*\bgcc-mingw-w64-x86-64\b/.test(step));
+  assert.ok(nativeInstall,'compatibility fixtures require the x86_64 MinGW compiler');
+  assert.doesNotMatch(nativeInstall,/^        if:/m,'a cached build does not provide compiler tools');
+  const build=steps.find(step=>step.startsWith('run: node nexus/build-auxiliary.mjs'));
+  assert.ok(build);
+  assert.match(build,/if: steps\.auxiliary-cache\.outputs\.cache-hit != 'true'/);
+});
+
 test('candidate workflows compile only from an explicit manual dispatch on main',async()=>{
   const inputs=JSON.parse(await fs.readFile(path.join(repository,'nexus/inputs.lock.json'),'utf8'));
   const cachy=Boolean(inputs.variant);
