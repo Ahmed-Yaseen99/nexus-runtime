@@ -8,6 +8,7 @@ import {spawnSync} from 'node:child_process';
 import {project,readJson,sourceEnvironment} from '../inputs.mjs';
 import {fileHash,treeHash,assertPortable,validateGateResults} from './provenance.mjs';
 import {prepareValidationTools,validationProcessOutput} from './validation-tools.mjs';
+import {cloudSaveDisable} from '../module-capabilities.mjs';
 const [outputArg,fixturesArg,validationArg]=process.argv.slice(2);
 if(process.argv.length!==5)throw Error('BUILD_OUTPUT FIXTURES NEW_VALIDATION required');
 const output=await fs.realpath(outputArg),fixtures=await fs.realpath(fixturesArg),work=path.resolve(validationArg);
@@ -50,8 +51,14 @@ try{
     const dll=files+'/lib/wine/'+arch+'-windows/xgameruntime.dll';
     if(await fileHash(dll)!==built.metadata.componentsByArchitecture[arch]['xgameruntime.dll'])throw Error('Coherent C++ module differs');
     await fs.copyFile(dll,bin+'/xgameruntime.dll',fs.constants.COPYFILE_EXCL);
+    const cloudLoader=built.metadata.features.includes(cloudSaveDisable);
+    if(cloudLoader){
+      const shadow='nexus_gamesave-sdk-shadow.dll',file=abi+'/bin/'+shadow;
+      if(!fixtureProof.hashes[file])throw Error('Missing sealed Cloud Save loader fixture');
+      await fs.copyFile(fixtures+'/'+file,bin+'/'+shadow,fs.constants.COPYFILE_EXCL);
+    }
     for(const gate of ['component','authentication','user-contracts','store']){
-      await execute(abi+'-'+gate,process.execPath,[scripts+'/test-'+gate+'.mjs',directory,...(gate==='component'?[]:[engine])]);
+      await execute(abi+'-'+gate,process.execPath,[scripts+'/test-'+gate+'.mjs',directory,...(gate==='component'?(cloudLoader?['--cloud-save-loader']:[]):[engine])]);
       if(gate==='store'||gate==='component')await readXgrResult(directory,gate);
     }
   }
