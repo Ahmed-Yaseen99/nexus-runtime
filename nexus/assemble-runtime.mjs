@@ -5,7 +5,7 @@ import {project,readJson,sha256} from './inputs.mjs';
 import {writeFamilyManifest} from './family-manifest.mjs';
 import {copySdkRedistribution,makeSdkLinksPortable} from './runtime-copy.mjs';
 import {targets} from './target.mjs';
-import {moduleCapabilities} from './module-capabilities.mjs';
+import {assertCloudSaveLoaders,cloudSaveDisable,moduleCapabilities} from './module-capabilities.mjs';
 import {buildPackageRegistration} from './package-registration.mjs';
 import {verifyRuntimeDependencies} from './runtime-dependency-sources.mjs';
 import {noticeModuleInventory,verifySourceNotices,stageSourceNotices} from './source-notices.mjs';
@@ -80,7 +80,10 @@ metadata.sourceGraph=graph;
 metadata.packageRegistration={schema:1,sha256:registrationSha256,provider:'WineVerifiedXvd-v1'};
 metadata.runtimeDependencies=await verifyRuntimeDependencies(files,inputs[target.sdk]);
 metadata.features.push('verified-package-registration-v1');
-metadata.features.push(...await moduleCapabilities(path.join(wine,'dlls/xgameruntime')));
+const capabilities=(await moduleCapabilities(path.join(wine,'dlls/xgameruntime')))
+  .filter(feature=>target.name==='x86_64'||feature!==cloudSaveDisable);
+if(capabilities.includes(cloudSaveDisable))await assertCloudSaveLoaders(files);
+metadata.features.push(...capabilities);
 // `components` are the primary PE directory's checksums; arm64 launchers look
 // them up by PE directory, so a non-x86_64 target names its directory too.
 if(target.name!=='x86_64')Object.assign(metadata,{targetArchitecture:target.name,binDirectory:target.bin,defaultPrefix:target.prefix,auxiliaryToolchain:auxiliary.toolchain,componentsByArch:{[target.primaryPe+'-windows']:components}});
