@@ -15,6 +15,19 @@
     "vkd3d": "ba11b4a87a784f1f7fc0f1ec24e7cd2f9152582e",
     "vkd3d-proton": "30b0eb9bc12dc9f40e1a33a2be8c87cf0846447b"
   },
+  "vkd3dAllocator": {
+    "commit": "30b0eb9bc12dc9f40e1a33a2be8c87cf0846447b",
+    "file": "patches/vkd3d-proton-retro-allocator.patch",
+    "sha256": "7f22c59056b5996d3795637e64550fc29302313b969cd2c8476495d07c742a78",
+    "originalSources": {
+      "libs/vkd3d/command.c": "d8c5c2dbb805344788a2ee9d119392c582156c30c0d7d7bb22471c7fc74a078c",
+      "libs/vkd3d/vkd3d_private.h": "18c7b3d157816d2b980584b13bbc0fa48e31f44835c9bac168d21745b7f1cc6f"
+    },
+    "expectedSources": {
+      "libs/vkd3d/command.c": "27c5ad1bd0cf68286e40dce7cfd9ecc3d0d22527757addf7466d5669b81e603c",
+      "libs/vkd3d/vkd3d_private.h": "b586e314797cfd15201d98f6e4a0b22b5f439c20c311716d93dd5ca1be000f0a"
+    }
+  },
   "nghttp2": {
     "url": "https://github.com/nghttp2/nghttp2.git",
     "commit": "85e300c79fb6dbcfa9c1013215c8710c1c2cd3d2",
@@ -40,7 +53,8 @@
   "compatibilitySources": {
     "runtime-compat/wine-launcher.c": "cf499d9d7ed65c68a1e069cb5f5f00b7c3d8c9474be60003c7f8e4b03ba9803c",
     "runtime-compat/playfab-session.h": "a7bf5c391f58314439925e4095c31b6e93776609c0563a5df0198012799b80e3",
-    "runtime-compat/playfab-session.c": "dc312d92a176417ce804512bd57bd3da2ae908c005d911bcc974fa1b8b6f0870",
+    "runtime-compat/playfab-session.c": "880ca84816027849eaac759242728c02222b578231879f9488460f5da06102f9",
+    "runtime-compat/nexus-cloud-saves.py": "3c461b2cd7c34f8bbeb7b3bd5d9d0dc0aa7aae2b9cf78af2339849175adf5954",
     "runtime-compat/playfab-save-folder.def": "a6f34058988f103cda4ae4f8774683a3ccbdf146fcc54af750b12335fc08cf8a",
     "runtime-compat/playfab-save-folder.c": "fa63ceff1c77e2a1cdac5daae134ad46c29a20bf889208b5d73cfa808d53d56f",
     "runtime-compat/gaming-services-version.c": "3410efcc5c862085684323034b41131ce1bc6d44c36fb013ecc4b9dc197dd128",
