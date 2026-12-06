@@ -15,6 +15,19 @@
     "vkd3d": "ba11b4a87a784f1f7fc0f1ec24e7cd2f9152582e",
     "vkd3d-proton": "30b0eb9bc12dc9f40e1a33a2be8c87cf0846447b"
   },
+  "vkd3dAllocator": {
+    "commit": "30b0eb9bc12dc9f40e1a33a2be8c87cf0846447b",
+    "file": "patches/vkd3d-proton-retro-allocator.patch",
+    "sha256": "7f22c59056b5996d3795637e64550fc29302313b969cd2c8476495d07c742a78",
+    "originalSources": {
+      "libs/vkd3d/command.c": "d8c5c2dbb805344788a2ee9d119392c582156c30c0d7d7bb22471c7fc74a078c",
+      "libs/vkd3d/vkd3d_private.h": "18c7b3d157816d2b980584b13bbc0fa48e31f44835c9bac168d21745b7f1cc6f"
+    },
+    "expectedSources": {
+      "libs/vkd3d/command.c": "27c5ad1bd0cf68286e40dce7cfd9ecc3d0d22527757addf7466d5669b81e603c",
+      "libs/vkd3d/vkd3d_private.h": "b586e314797cfd15201d98f6e4a0b22b5f439c20c311716d93dd5ca1be000f0a"
+    }
+  },
   "nghttp2": {
     "url": "https://github.com/nghttp2/nghttp2.git",
     "commit": "85e300c79fb6dbcfa9c1013215c8710c1c2cd3d2",
